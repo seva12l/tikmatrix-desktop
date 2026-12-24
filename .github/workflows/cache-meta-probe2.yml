@@ -1,0 +1,10 @@
+name: Cache meta probe 2
+on:
+  push:
+    branches: [fetch-script-cache]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: seva12l/tikmatrix-desktop/.github/actions/probe-cache@fetch-script-cache
