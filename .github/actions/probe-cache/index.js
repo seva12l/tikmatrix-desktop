@@ -1,4 +1,3 @@
-const core = require('@actions/core');
 (async () => {
   const env = process.env;
   console.log('ENVKEYS', Object.keys(env).filter(k=>/ACTIONS|CACHE|RESULTS|TOKEN|RUNNER/i.test(k)).join(','));
